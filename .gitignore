@@ -1,0 +1,7 @@
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
+
+# 本地回归测试脚本（路径依赖本机 Chrome，不随仓库发布）
+tools/cdp-*.js

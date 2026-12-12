@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>电梯不做主</title>
+<meta name="description" content="《电梯不做主》是一款复古 16-bit 像素风的电梯排序解谜：排停靠顺序，处理互相矛盾的告示，发现优先级。4 章 12 关 36 趟，纯 HTML/CSS/JS，浏览器单机。">
+<meta name="theme-color" content="#CFD3C0">
+<meta property="og:type" content="website">
+<meta property="og:title" content="电梯不做主 · 16-bit 像素电梯排序解谜">
+<meta property="og:description" content="一张告示，一部电梯，一群不肯让步的人。排停靠顺序，处理互相矛盾的告示，跑完 4 章 12 关 36 趟。">
+<meta property="og:image" content="https://zouhao2004.github.io/elevator-not-boss/cover.png">
+<meta property="og:url" content="https://zouhao2004.github.io/elevator-not-boss/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%232C3843'/%3E%3Crect x='10' y='5' width='12' height='22' fill='%23FBF7EC'/%3E%3Crect x='12' y='19' width='8' height='6' fill='%23E07A5F'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="stage">
+
+  <!-- 主界面 -->
+  <section id="screen-menu" class="screen menu-screen" aria-label="主界面">
+    <div class="menu-head">
+      <div class="menu-title-block">
+        <div class="eyebrow">CLEANING DEPT. / 楼层调度处 · 值班表</div>
+        <h1 class="game-title">电梯<span class="title-cut">不做主</span></h1>
+        <p class="menu-sub">一张告示，一部电梯，一群不肯让步的人。</p>
+        <p class="menu-desc">你负责排停靠顺序。乘客负责提要求。<br>告示打架的时候，得先弄清楚谁说了算。</p>
+      </div>
+      <div class="menu-elevator" aria-hidden="true">
+        <div class="mini-shaft">
+          <div class="mini-floor" style="--i:5"><span>6F</span></div>
+          <div class="mini-floor" style="--i:4"><span>5F</span></div>
+          <div class="mini-floor" style="--i:3"><span>4F</span></div>
+          <div class="mini-floor" style="--i:2"><span>3F</span></div>
+          <div class="mini-floor" style="--i:1"><span>2F</span></div>
+          <div class="mini-floor" style="--i:0"><span>1F</span></div>
+          <div class="mini-car"><i></i><i></i></div>
+        </div>
+        <div class="mini-caption">值班电梯 · 限载 0 人</div>
+      </div>
+    </div>
+
+    <div id="chapter-grid" class="chapter-grid"></div>
+
+    <div class="menu-status">
+      <span class="status-lamp"></span>
+      <span>值班电梯 · 待机中</span>
+      <span class="status-fill"></span>
+      <span>告示冲突时，以层级高者为准</span>
+    </div>
+
+    <div class="menu-notes">
+      <div><b>发车才结算</b><span>排顺序时不会告诉你哪条告示错了，发车后一次算清。</span></div>
+      <div><b>冲突看层级</b><span>消防条例 &gt; 物业告示 &gt; 乘客便条；冲突时低层作废。</span></div>
+      <div><b>失败不扣分</b><span>顺序保留，改完再发。三趟都过才算完成一关。</span></div>
+    </div>
+
+    <footer class="menu-foot">
+      <div class="foot-left">
+        <span class="progress-text" id="progress-text">进度 0 / 12</span>
+        <span class="foot-dot"></span>
+        <span>本地存档 · 无需联网</span>
+      </div>
+      <div class="foot-right">
+        <button id="btn-continue" class="btn btn-primary">继续值班</button>
+        <button id="btn-help" class="btn">玩法手册</button>
+        <button id="btn-reset" class="btn btn-danger">重置进度</button>
+      </div>
+    </footer>
+  </section>
+
+  <!-- 游戏界面 -->
+  <section id="screen-game" class="screen game-screen hidden" aria-label="关卡界面">
+    <header class="topbar">
+      <button id="btn-back" class="icon-btn" title="返回大厅">←</button>
+      <div class="level-id">
+        <span id="level-chapter" class="level-chapter">第一章 · 早班</span>
+        <h2 id="level-name">上岗第一班</h2>
+      </div>
+      <div class="floor-display" aria-label="当前楼层">
+        <canvas id="floor-canvas" width="46" height="35"></canvas>
+        <span class="floor-display-label">当前</span>
+      </div>
+      <div class="next-stop" id="next-stop" aria-label="下一站">
+        <span>下一站</span>
+        <b>--</b>
+      </div>
+      <div class="top-actions">
+        <button id="btn-hint" class="btn btn-small">提示</button>
+        <button id="btn-manual" class="btn btn-small">手册</button>
+        <button id="btn-sound" class="btn btn-small" aria-pressed="true">音效 开</button>
+        <button id="btn-retry" class="btn btn-small">重排</button>
+      </div>
+    </header>
+
+    <div id="tripbar" class="tripbar"></div>
+
+    <main class="playfield">
+      <div class="building-wrap">
+        <div id="building" class="building"></div>
+        <div id="goal-line" class="goal-line hidden"></div>
+      </div>
+      <aside class="notice-panel">
+        <div class="notice-head">
+          <span>告 示 栏</span>
+          <span id="notice-count" class="notice-count"></span>
+        </div>
+        <div id="feed" class="feed hidden"></div>
+        <div id="notices" class="notices"></div>
+        <div class="notice-foot" id="notice-foot">告示是否满足，发车后结算。</div>
+      </aside>
+    </main>
+
+    <footer class="controlbar">
+      <div class="route-line">
+        <span class="route-label">停靠顺序</span>
+        <div id="route" class="route"></div>
+        <div class="route-actions">
+          <button id="btn-undo" class="btn btn-small">撤销</button>
+          <button id="btn-clear" class="btn btn-small">清空</button>
+        </div>
+      </div>
+      <div class="lower">
+        <div id="keypad" class="keypad"></div>
+        <div id="precheck" class="precheck"></div>
+        <button id="btn-depart" class="depart-btn">发 车</button>
+      </div>
+    </footer>
+
+    <div id="run-banner" class="run-banner hidden">
+      <span id="run-text">电梯运行中…</span>
+      <button id="btn-skip" class="btn btn-small">跳过动画</button>
+    </div>
+  </section>
+
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true"></div>
+</div>
+
+<script src="js/engine.js"></script>
+<script src="js/data.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

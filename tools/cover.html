@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>电梯不做主 · 宣传封面</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; border-radius: 0; }
+  :root {
+    --black: #161B1E; --ink: #232B30; --slate: #2E3B44; --slate2: #3D4C56;
+    --steel: #586A74; --blue: #5C7480; --blue2: #7E97A3;
+    --moss: #CFD3C0; --paper: #D9D2BE; --paper2: #E8E1CC; --paper3: #C4BDA8;
+    --green: #6F7F63; --green2: #53614D; --green3: #A9B39A;
+    --coral: #B85C3E; --coral2: #D07A4F; --mustard: #C9A03C; --mustard2: #E3C06A;
+    --red: #8E2F2A; --skin: #E0B98C;
+    --font: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Source Han Sans SC", sans-serif;
+  }
+  html, body {
+    width: 1280px; height: 640px; overflow: hidden;
+    background: var(--moss); font-family: var(--font); color: var(--ink);
+    -webkit-font-smoothing: none;
+  }
+  .cover {
+    position: relative;
+    width: 1280px; height: 640px;
+    padding: 46px 54px 58px;
+    display: flex;
+    background:
+      linear-gradient(90deg, rgba(22, 27, 30, 0.06) 1px, transparent 1px) 0 0 / 32px 32px,
+      linear-gradient(rgba(22, 27, 30, 0.06) 1px, transparent 1px) 0 0 / 32px 32px,
+      var(--moss);
+  }
+  .left { width: 540px; flex: 0 0 540px; display: flex; flex-direction: column; }
+  .eyebrow { font-size: 11px; font-weight: 800; letter-spacing: 0.26em; color: var(--slate2); }
+  h1 {
+    margin-top: 16px;
+    font-size: 88px;
+    line-height: 1.02;
+    font-weight: 900;
+    letter-spacing: 0.01em;
+    color: var(--ink);
+    text-shadow: 4px 4px 0 rgba(22, 27, 30, 0.12);
+    white-space: nowrap;
+  }
+  h1 .sticker {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 0 10px;
+    background: var(--mustard);
+    color: var(--black);
+    text-shadow: none;
+    box-shadow: 6px 6px 0 var(--ink);
+  }
+  .tag {
+    margin-top: 24px;
+    font-size: 23px;
+    line-height: 1.45;
+    font-weight: 800;
+    color: var(--slate);
+    letter-spacing: 0.01em;
+  }
+  .lead {
+    margin-top: 12px;
+    font-size: 13px;
+    line-height: 1.75;
+    color: var(--steel);
+    font-weight: 500;
+  }
+  .chips { display: flex; gap: 8px; margin-top: 24px; flex-wrap: wrap; }
+  .chips span {
+    border: 2px solid var(--ink);
+    background: var(--paper2);
+    box-shadow: 3px 3px 0 var(--ink);
+    padding: 4px 9px;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+  }
+  .chips span.hot { background: var(--mustard); }
+  .bottom-line {
+    margin-top: auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--slate2);
+  }
+  .bottom-line i { width: 10px; height: 10px; background: var(--coral); border: 2px solid var(--ink); }
+
+  .right { flex: 1; position: relative; }
+  .shaft {
+    position: absolute;
+    left: 26px; top: 0;
+    width: 236px; height: 500px;
+    background: var(--slate);
+    border: 4px solid var(--ink);
+    box-shadow: 8px 8px 0 rgba(22, 27, 30, 0.18);
+  }
+  .shaft::before, .shaft::after {
+    content: ""; position: absolute; top: 0; bottom: 0; width: 3px; background: rgba(88, 106, 116, 0.55);
+  }
+  .shaft::before { left: 10px; }
+  .shaft::after { right: 10px; }
+  .floor {
+    position: relative;
+    height: 100px;
+    border-bottom: 2px solid var(--steel);
+    display: flex;
+    align-items: center;
+  }
+  .floor:last-of-type { border-bottom: none; }
+  .floor .tagf {
+    margin-left: 10px;
+    width: 34px; height: 22px;
+    background: var(--paper2);
+    border: 2px solid var(--ink);
+    color: var(--ink);
+    font-size: 10px; font-weight: 900;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .floor .lamp {
+    position: absolute; right: 12px;
+    width: 8px; height: 8px;
+    background: var(--slate2);
+    border: 1px solid var(--black);
+  }
+  .floor.on .lamp { background: var(--mustard2); }
+  .car {
+    position: absolute;
+    left: 5px; right: 5px;
+    top: 206px;
+    height: 88px;
+    background: var(--paper2);
+    border: 3px solid var(--ink);
+    box-shadow: inset 0 0 0 3px var(--mustard);
+    overflow: hidden;
+    z-index: 3;
+  }
+  .car::before {
+    content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px;
+    background: var(--mustard); z-index: 5;
+  }
+  .car .pax { position: absolute; left: 0; right: 0; top: 8px; display: flex; justify-content: center; gap: 2px; z-index: 2; }
+  .car .pax canvas { width: 32px; height: 32px; image-rendering: pixelated; }
+  .door {
+    position: absolute; top: 0; bottom: 0; width: 16%;
+    background: var(--steel); border: 1px solid var(--black); z-index: 4;
+  }
+  .door.l { left: 0; }
+  .door.r { right: 0; }
+
+  .cards { position: absolute; left: 300px; top: 58px; width: 300px; display: flex; flex-direction: column; gap: 22px; }
+  .card {
+    position: relative;
+    background: var(--paper2);
+    border: 3px solid var(--ink);
+    box-shadow: 6px 6px 0 rgba(22, 27, 30, 0.2);
+    padding: 9px 11px 10px 15px;
+  }
+  .card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--bar); }
+  .card.t2 { --bar: var(--blue); }
+  .card.t3 { --bar: var(--mustard); }
+  .card .src { font-size: 9px; font-weight: 900; letter-spacing: 0.14em; color: var(--bar); }
+  .card .txt { margin-top: 3px; font-size: 13px; line-height: 1.45; font-weight: 800; }
+  .card .who { margin-top: 5px; display: flex; align-items: center; gap: 5px; font-size: 9px; color: var(--steel); }
+  .card .who canvas { width: 16px; height: 16px; image-rendering: pixelated; }
+  .stamp {
+    position: absolute; right: 8px; bottom: 8px;
+    border: 2px solid currentColor;
+    padding: 1px 5px;
+    font-size: 9px; font-weight: 900; letter-spacing: 0.12em;
+    background: var(--paper2);
+    color: var(--red);
+  }
+  .stamp.green { color: var(--green2); }
+  .stamp.grey { color: var(--steel); }
+  .badge-16 {
+    position: absolute; right: 0; top: 10px;
+    background: var(--ink); color: var(--mustard2);
+    border: 2px solid var(--black);
+    padding: 4px 8px;
+    font-size: 10px; font-weight: 900; letter-spacing: 0.18em;
+  }
+  .how {
+    position: absolute; left: 300px; top: 424px; width: 300px;
+    background: var(--slate);
+    border: 3px solid var(--ink);
+    box-shadow: 6px 6px 0 rgba(22, 27, 30, 0.2);
+    padding: 9px 12px 10px;
+    color: var(--paper2);
+  }
+  .how-title {
+    font-size: 9px; font-weight: 900; letter-spacing: 0.2em;
+    color: var(--mustard2); margin-bottom: 6px;
+  }
+  .step {
+    display: flex; align-items: baseline; gap: 8px;
+    font-size: 10.5px; line-height: 1.6; color: var(--paper2);
+  }
+  .step b {
+    flex: 0 0 auto;
+    width: 14px; height: 14px;
+    background: var(--mustard); color: var(--black);
+    font-size: 9px; font-weight: 900;
+    display: inline-flex; align-items: center; justify-content: center;
+    border: 1px solid var(--black);
+  }
+  .step span { color: var(--paper3); }
+  .bar {
+    position: absolute; left: 0; right: 0; bottom: 0;
+    height: 34px;
+    background: var(--ink);
+    color: var(--paper3);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 54px;
+    font-size: 9px; letter-spacing: 0.2em; font-weight: 700;
+  }
+  .bar b { color: var(--mustard2); font-weight: 900; }
+</style>
+</head>
+<body>
+<div class="cover">
+  <div class="left">
+    <div class="eyebrow">FLOOR DISPATCH DEPT. / 楼层调度处</div>
+    <h1>电梯<span class="sticker">不做主</span></h1>
+    <p class="tag">一张告示，一部电梯，<br>一群不肯让步的人。</p>
+    <p class="lead">排停靠顺序，伺候互相矛盾的告示，<br>在 12 个班次里学会谁说了算。</p>
+    <div class="chips">
+      <span class="hot">16-BIT 像素</span>
+      <span>4 章 · 12 关</span>
+      <span>36 趟排序</span>
+      <span>单机</span>
+      <span>约 3–4 小时</span>
+    </div>
+    <div class="bottom-line"><i></i> BROWSER / OFFLINE / MOUSE + KEYBOARD</div>
+  </div>
+
+  <div class="right">
+    <div class="badge-16">16-BIT</div>
+    <div class="shaft">
+      <div class="floor"><span class="tagf">5F</span><span class="lamp"></span></div>
+      <div class="floor"><span class="tagf">4F</span><span class="lamp"></span></div>
+      <div class="floor on"><span class="tagf">3F</span><span class="lamp"></span></div>
+      <div class="floor"><span class="tagf">2F</span><span class="lamp"></span></div>
+      <div class="floor"><span class="tagf">1F</span><span class="lamp"></span></div>
+      <div class="car">
+        <div class="pax">
+          <canvas data-trait="red" data-color="#D07A4F"></canvas>
+          <canvas data-trait="cake" data-color="#C9A03C"></canvas>
+          <canvas data-trait="cat" data-color="#B85C3E"></canvas>
+          <canvas data-trait="elder" data-color="#586A74"></canvas>
+        </div>
+        <div class="door l"></div>
+        <div class="door r"></div>
+      </div>
+    </div>
+
+    <div class="cards">
+      <div class="card t2">
+        <div class="src">物业告示 · Ⅱ</div>
+        <div class="txt">「红姐必须第一个离开轿厢」</div>
+        <div class="who"><canvas data-trait="red" data-color="#D07A4F"></canvas> 红姐 · 1F → 3F</div>
+        <span class="stamp green">满足</span>
+      </div>
+      <div class="card t3">
+        <div class="src">乘客便条 · Ⅲ</div>
+        <div class="txt">「陈爷爷必须第一个离开轿厢」</div>
+        <div class="who"><canvas data-trait="elder" data-color="#586A74"></canvas> 陈爷爷 · 1F → 7F</div>
+        <span class="stamp grey">作废</span>
+      </div>
+      <div class="card t3" style="--bar: var(--coral)">
+        <div class="src" style="color:var(--coral)">班次告示 · 每趟</div>
+        <div class="txt">三趟都过，才算这个班次没白值。</div>
+        <div class="who">4 章 · 12 关 · 36 个盘面</div>
+      </div>
+    </div>
+
+    <div class="how">
+      <div class="how-title">怎 么 玩</div>
+      <div class="step"><b>1</b><span>点楼层键，排出停靠顺序</span></div>
+      <div class="step"><b>2</b><span>发车，一次性结算告示</span></div>
+      <div class="step"><b>3</b><span>三趟全过，完成一个班次</span></div>
+    </div>
+  </div>
+
+  <div class="bar">
+    <span>A <b>16-BIT</b> ELEVATOR SORTING PUZZLE</span>
+    <span>HTML / CSS / JS · NO SERVER · NO ACCOUNT</span>
+  </div>
+</div>
+
+<script src="../js/sprites.js"></script>
+<script>
+  document.querySelectorAll('canvas[data-trait]').forEach(function (c) {
+    c.width = 16;
+    c.height = 16;
+    window.PixelSprites.draw(c, c.dataset.trait, c.dataset.color);
+    c.style.imageRendering = 'pixelated';
+  });
+</script>
+</body>
+</html>
