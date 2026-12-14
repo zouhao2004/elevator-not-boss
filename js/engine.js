@@ -61,6 +61,7 @@
           onboard.push(p);
         }
       });
+      stop.load = onboard.length;
       stops.push(stop);
     });
     var exitSeq = [];
@@ -91,6 +92,8 @@
     var p = rule.params || {};
     var ia, ib;
     switch (rule.kind) {
+      case 'capacity': return sim.stops.every(s => s.load <= p.max);
+      case 'express': return sim.exitIndex[p.a] === sim.pickupIndex[p.a] + 1;
       case 'exitBefore':
         ia = sim.exitIndex[p.a];
         ib = sim.exitIndex[p.b];
@@ -179,13 +182,20 @@
   }
 
   function solveTrip(trip, extraRules) {
-    var routes = permutations(activeFloors(trip));
-    var valid = [];
-    routes.forEach(function (r) {
-      var res = evaluateTrip(trip, r, extraRules);
-      if (res.ok) valid.push(r);
-    });
-    return { total: routes.length, solutions: valid };
+    const floors = activeFloors(trip), valid = [], path = [];
+    const needs = floors.map(f => trip.passengers.filter(p => p.to === f).map(p => p.from));
+    function visit() {
+      if (path.length === floors.length) {
+        if (evaluateTrip(trip, path, extraRules).ok) valid.push(path.slice());
+        return;
+      }
+      floors.forEach((f,i) => {
+        if (path.includes(f) || needs[i].some(x => !path.includes(x))) return;
+        path.push(f); visit(); path.pop();
+      });
+    }
+    visit();
+    return { total: floors.reduce((a,_,i) => a*(i+1),1), solutions: valid };
   }
 
   function countSolutions(trip, extraRules) {
@@ -218,6 +228,7 @@
     TIER_MARK: TIER_MARK,
     activeFloors: activeFloors,
     permutations: permutations,
+    distance: (trip, route) => route.reduce((d,f,i) => d + Math.abs(f - (i ? route[i-1] : trip.startFloor || 1)), 0),
     simulate: simulate,
     checkRule: checkRule,
     rulesPass: rulesPass,

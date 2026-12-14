@@ -1,6 +1,7 @@
 'use strict';
 const DATA = require('../js/data.js');
 const E = require('../js/engine.js');
+require('../js/layouts');
 const filter = process.argv[2];
 DATA.chapters.forEach(ch => ch.levels.forEach(lv => {
   if (filter && lv.id !== filter) return;
@@ -15,6 +16,6 @@ DATA.chapters.forEach(ch => ch.levels.forEach(lv => {
     t.rules.forEach(r => console.log('   - [' + r.kind + '|tier' + r.tier + (r.group ? '|' + r.group : '') + '] ' + r.text));
     const sol = E.solveTrip(t, lv.shiftRules).solutions;
     console.log('   解数 ' + sol.length + '  例 ' + JSON.stringify(sol[0]));
-    console.log('   提示 ' + t.hint);
+    console.log('   最短里程 ' + t.par);
   });
 }));

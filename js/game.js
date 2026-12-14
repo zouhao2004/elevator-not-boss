@@ -54,6 +54,8 @@
   var state = {
     screen: 'menu',
     completed: {},
+    medals: {},
+    sessions: {},
     sound: true,
     levelId: null,
     tripIndex: 0,
@@ -101,7 +103,9 @@
   /* ---------------- 存档 ---------------- */
   function save() {
     try {
+      if(state.levelId) state.sessions[state.levelId]={trip:state.tripIndex,routes:state.routes,tripDone:state.tripDone};
       var payload = {
+        medals: state.medals, sessions:state.sessions,
         v: 1,
         completed: state.completed,
         sound: state.sound,
@@ -121,6 +125,7 @@
       var s = JSON.parse(raw);
       if (!s || s.v !== 1) return;
       if (s.completed && typeof s.completed === 'object') state.completed = s.completed;
+      state.medals=s.medals||{}; state.sessions=s.sessions||{};
       if (s.sound === false) state.sound = false;
       if (s.levelId && levelCtx(s.levelId)) {
         state.levelId = s.levelId;
@@ -176,7 +181,7 @@
     closeModal();
 
     var done = LEVELS.filter(function (x) { return state.completed[x.level.id]; }).length;
-    progressText.textContent = '进度 ' + done + ' / ' + LEVELS.length;
+    progressText.textContent = '完成 ' + done + ' / 12　　★ 最短里程 ' + Object.keys(state.medals).length + ' / 36';
 
     var target = continueTarget();
     var contBtn = document.getElementById('btn-continue');
@@ -185,7 +190,7 @@
       contBtn.disabled = true;
     } else {
       contBtn.disabled = false;
-      contBtn.textContent = done === 0 ? '开始值班' : '继续值班';
+      contBtn.textContent = done === 0 && !state.levelId ? '开始值班' : '继续值班';
     }
 
     chapterGrid.innerHTML = DATA.chapters.map(function (ch, ci) {
@@ -197,9 +202,9 @@
         var unlocked = isUnlocked(ctx.order);
         var cls = 'level-btn';
         var status = '待值班';
-        if (doneLv) { cls += ' is-done'; status = '✓ 已完成'; }
+        if (doneLv) { cls += ' is-done'; status = '✓ '+lv.trips.map((t,i)=>state.medals[lv.id+':'+i]?'★':'☆').join(''); }
         else if (!unlocked) { cls += ' is-locked'; status = '未解锁'; }
-        else if (isTarget) { cls += ' is-current'; status = '继续'; }
+        else if (isTarget) { cls += ' is-current'; status = state.sessions[lv.id]?'继续':'上岗'; }
         return '<button class="' + cls + '" data-level="' + lv.id + '"' + (unlocked ? '' : ' disabled') + '>' +
           '<span class="level-num">' + ('0' + (ctx.order + 1)).slice(-2) + '</span>' +
           '<span class="level-name">' + esc(lv.name) + '</span>' +
@@ -209,7 +214,7 @@
       return '<article class="chapter-card" style="--accent:' + accent + '">' +
         '<div class="chapter-top"><span class="chapter-name">' + esc(ch.name) + '</span>' +
         '<span class="chapter-sub">' + esc(ch.subtitle) + '</span></div>' +
-        '<p class="chapter-blurb">' + esc(ch.blurb) + '</p>' +
+        '<p class="chapter-blurb">' + ['沿途接人，学会先下后上。','两个人都想先走，听谁的？','轿厢限载，三趟共用班次告示。','直达乘客上车后，不许中途停。'][ci] + '</p>' +
         '<div class="level-list">' + rows + '</div>' +
         '</article>';
     }).join('');
@@ -218,7 +223,12 @@
       btn.addEventListener('click', function () {
         if (btn.disabled) return;
         Sfx.click();
-        startLevel(btn.dataset.level, null, true);
+        const id=btn.dataset.level;
+        if(state.completed[id]){
+          const lv=levelCtx(id).level;
+          openModal('<h3>'+esc(lv.name)+' · 重玩</h3><p>选择要挑战的趟次，已获得的奖章不会丢失。</p><div class="dialog-actions">'+lv.trips.map((t,i)=>`<button class="btn" data-action="replay" data-id="${id}" data-trip="${i}">${state.medals[id+':'+i]?'★':'☆'} 第 ${i+1} 趟</button>`).join('')+'<button class="btn" data-action="close">返回</button></div>');return;
+        }
+        startLevel(id, state.sessions[id] || (state.levelId===id?{trip:state.tripIndex,routes:state.routes,tripDone:state.tripDone}:null), false);
       });
     });
 
@@ -232,7 +242,7 @@
     if (state.levelId === target.id && !state.completed[target.id]) {
       startLevel(target.id, { trip: state.tripIndex, routes: state.routes, tripDone: state.tripDone }, false);
     } else {
-      startLevel(target.id, { trip: target.trip, routes: null, tripDone: null }, false);
+      startLevel(target.id, state.sessions[target.id] || { trip: target.trip }, false);
     }
   }
 
@@ -303,7 +313,7 @@
       goalHtml = '<div class="trip-goal"><span class="goal-tag">班次目标</span>' +
         '<span>' + esc(level.goal.text) + (hit ? ' <b>· 已达成</b>' : '') + '</span></div>';
     }
-    tripbar.innerHTML = html + goalHtml;
+    tripbar.innerHTML = html + goalHtml + '<div id="meter"></div>';
   }
 
   function goalMet() {
@@ -336,6 +346,14 @@
       '<div class="door left"></div><div class="door right"></div>' +
       '</div></div>';
 
+    screenGame.dataset.chapter=currentCtx().chapterIndex;
+    $$('.floor-row',building).forEach(row=>{
+      const f=+row.dataset.floor;
+      Scenery.room(row,f,currentCtx().chapterIndex);
+      row.querySelector('.floor-ghost').textContent=['大堂','书房','茶室','前台','档案室','会客厅','广播站','藏书阁','天台'][f-1];
+      row.insertAdjacentHTML('beforeend','<span class="calls"></span>');
+      row.onclick=()=>addFloor(f);
+    });
     dom.car = document.getElementById('car');
     dom.floors = $('.floors', building);
     setDoorFrame(0);
@@ -349,10 +367,10 @@
       el.className = 'pax';
       el.dataset.pax = p.id;
       el.title = p.name + '：' + p.from + 'F → ' + p.to + 'F';
-      el.appendChild(spriteEl(p.trait, p.color, 32));
+      el.appendChild(spriteEl(p.trait, p.color, F===6?44:36));
       var nm = document.createElement('span');
       nm.className = 'pax-name';
-      nm.textContent = p.name;
+      nm.innerHTML = esc(p.name)+'<b>→ '+p.to+'F</b>';
       el.appendChild(nm);
       hall.appendChild(el);
       dom.pax[p.id] = el;
@@ -438,6 +456,13 @@
       el.classList.toggle('is-warn', warn);
       el.classList.toggle('is-unset', !gone && route.length > 0 && idxFrom < 0);
     });
+    $$('.floor-row',building).forEach(row=>{
+      const f=+row.dataset.floor, index=route.indexOf(f);
+      const names=trip.passengers.filter(p=>p.to===f).map(p=>(state.exited[p.id]?'✓ ':'送 ')+p.name);
+      row.classList.toggle('queued',index>=0);
+      row.querySelector('.calls').textContent=names.join(' ');
+      row.querySelector('.floor-tag').textContent=f+'F'+(index<0?'':' · '+(index+1));
+    });
     updateCarDots();
   }
 
@@ -497,6 +522,12 @@
         cover + stamp +
         '</article>';
     }).join('');
+    noticesEl.classList.toggle('dense',rules.length>3);
+    if(rules.length<3){
+      const notes=['先在 1F 开门接人。小满要第一个下车，不是要电梯第一站就去 3F。','2F 有人下车，也有人上车。只要排一次，电梯会先下后上。','有人在 6F 等你。先到他们的目的地，就再也接不上这段行程了。'];
+      const tip=state.levelId==='1-1'?notes[state.tripIndex]:rules.some(r=>r.group)?'同组告示冲突时，消防优先于物业，物业优先于乘客。':'先找出既有人下车、又有人上车的楼层。把两段行程接起来，再考虑告示。';
+      noticesEl.insertAdjacentHTML('beforeend',`<div class="memo"><b>调度员笔记</b><p>${tip}</p>★ 从 1F 算起，行驶 ${trip.par} 层并通过即可获章。</div>`);
+    }
     $$('.notice-icon-slot', noticesEl).forEach(function (slot) {
       slot.appendChild(Pixel.make(slot.dataset.trait, PAX_COLORS[slot.dataset.color] || '#B85C3E', 16));
     });
@@ -513,10 +544,12 @@
     if (!trip.feed) { feedEl.classList.add('hidden'); feedEl.innerHTML = ''; return; }
     var add = trip.feed.added || [];
     var del = trip.feed.removed || [];
-    var html = '<b>告示变动</b> · 新增 ' + add.length + ' / 撤下 ' + del.length;
-    if (add.length) html += '<br><span class="feed-add">+ ' + esc(shortText(add[0], 24)) + '</span>';
-    if (del.length) html += '<br><span class="feed-del">− ' + esc(shortText(del[0], 24)) + '</span>';
-    feedEl.innerHTML = html;
+    // 把完整变动记录放入弹层，优先展示当前规则。
+    feedEl.innerHTML = `<button class="changes">换班记录　+ ${add.length} 新增　− ${del.length} 撤下　　查看详情 ›</button>`;
+    feedEl.firstChild.onclick=()=>{
+      if(state.running)return;
+      openModal('<h3>换班记录</h3>'+[add,del].map((items,i)=>'<h4>'+(i?'已经撤下':'本趟新增')+'</h4>'+items.map(x=>'<div class="result-row">'+esc(x)+'</div>').join('')).join('')+'<div class="dialog-actions"><button class="btn btn-primary" data-action="close">返回</button></div>');
+    };
     feedEl.classList.remove('hidden');
   }
 
@@ -536,10 +569,19 @@
   /* ---------------- 路线 ---------------- */
   function renderRoute() {
     var route = currentRoute();
+    const t=currentTrip(), sim=E.simulate(t,route), limit=t.rules.find(r=>r.kind==='capacity');
+    $('#meter').innerHTML=`预计送达 <b>${sim.servedCount} / ${t.passengers.length}</b>　 峰值载客 <b>${Math.max(0,...sim.stops.map(s=>s.load))}${limit?' / '+limit.params.max:''} 人</b>　 里程 <b>${E.distance(t,route)} 层</b>　 <strong>★ 最短 ${t.par} 层</strong>`;
     routeEl.innerHTML = route.map(function (f, i) {
-      return '<span class="chip">' + f + 'F' +
+      const s=sim.stops[i];
+      return `<span class="chip ${limit&&s.load>limit.params.max?'over':''}" data-index="${i}" title="点击两个站点交换位置">${f}F <small>${s.load}人</small>` +
         '<button class="chip-x" data-remove="' + i + '" title="移除">×</button></span>';
     }).join('');
+    let selected=null;
+    $$('.chip',routeEl).forEach((chip,i)=>chip.onclick=e=>{
+      if(state.running||e.target.closest('button'))return;
+      if(selected===null){selected=i;chip.classList.add('selected');return;}
+      [route[i],route[selected]]=[route[selected],route[i]]; Sfx.click();afterRouteChange();
+    });
     $$('.chip-x', routeEl).forEach(function (b) {
       b.addEventListener('click', function () {
         if (state.running) return;
@@ -565,7 +607,7 @@
     var F = currentLevel().floors;
     var route = currentRoute();
     var floors = [];
-    for (var f = F; f >= 1; f--) floors.push(f);
+    for (var f = 1; f <= F; f++) floors.push(f);
     keypad.innerHTML = floors.map(function (f) {
       var used = route.indexOf(f) >= 0;
       return '<button class="key" data-floor="' + f + '"' + (used || state.running ? ' disabled' : '') + '>' + f + '</button>';
@@ -623,7 +665,7 @@
     var route = currentRoute();
     if (!route.length) {
       precheck.className = 'precheck';
-      precheck.innerHTML = '还没排停靠。<span class="pc-tip">点楼层键加入顺序，发车后结算告示。</span>';
+      precheck.innerHTML = '点楼层排站 · 每层只能停一次<span class="pc-tip">'+(state.levelId==='1-1'&&!state.tripIndex?'先点 1F 接人，经过楼层不算停靠。':'先下后上 · 点击两个已排站点可交换位置。')+'</span>';
       return;
     }
     var sim = E.simulate(trip, route);
@@ -635,6 +677,9 @@
     trip.passengers.forEach(function (p) {
       if (scheduled[p.from] && scheduled[p.to] && route.indexOf(p.from) > route.indexOf(p.to)) wrong.push(p);
     });
+    const cap=trip.rules.find(r=>r.kind==='capacity');
+    const overload=cap && sim.stops.find(s=>s.load>cap.params.max);
+    if(overload){precheck.className='precheck';precheck.innerHTML=`<b>${overload.floor}F 超载 · ${overload.load} 人</b><span class="pc-tip">先安排一站下客，再接下一批。</span>`;return;}
     if (missing.length) {
       precheck.className = 'precheck';
       precheck.innerHTML = '还有 <b>' + missing.length + '</b> 人的候梯楼层没排进路线。' +
@@ -704,6 +749,8 @@
       chain = chain.then(function () {
         if (token !== state.runToken) return;
         setNextStop(stop.floor);
+        runText.textContent=`第 ${stop.index+1} 站 · ${stop.floor}F　下 ${stop.exited.length} 人 / 上 ${stop.boarded.length} 人`;
+        $$('.chip',routeEl).forEach((chip,i)=>chip.classList.toggle('selected',i===stop.index));
         return moveCarTo(stop.floor);
       }).then(function () {
         if (token !== state.runToken) return;
@@ -751,11 +798,7 @@
       renderKeypad();
       updatePrecheck();
       if (result.ok) Sfx.win(); else Sfx.error();
-      setTimeout(function () {
-        if (state.screen !== 'game') return;
-        if (state.lastResult !== result) return;
-        showResult(result);
-      }, 260);
+      showResult(result);
     }).catch(function (err) {
       console.error(err);
       state.running = false;
@@ -818,7 +861,10 @@
         passed.map(function (r) { return ruleRow(r, 'ok'); }).join('') + '</div></div>';
     }
 
-    var actions = '';
+    const distance=E.distance(trip,result.sim.route), medal=ok&&distance===trip.par;
+    if(medal) {state.medals[state.levelId+':'+state.tripIndex]=true;save();}
+    html+=`<div class="receipt">${medal?'★ 最短里程奖章':`行驶 ${distance} 层 · 最短 ${trip.par} 层`}　/　实际下车：${result.sim.exitSeq.map(id=>esc(paxById(trip,id).name)).join(' → ')||'无人'}</div>`;
+    var actions = ok&&!medal?'<button class="btn" data-action="retry">挑战最短路线</button>':'';
     if (ok) {
       if (state.tripIndex < 2) {
         actions += '<button class="btn btn-primary" data-action="nextTrip">下一趟 →</button>';
@@ -927,7 +973,8 @@
     var btn = e.target.closest ? e.target.closest('[data-action]') : null;
     if (!btn) return;
     var a = btn.dataset.action;
-    if (a === 'retry') { closeModal(); state.phase = 'plan'; renderRoute(); renderKeypad(); }
+    if(a==='replay'){closeModal();startLevel(btn.dataset.id,{trip:+btn.dataset.trip,tripDone:[0,1,2].map(i=>i<+btn.dataset.trip)},false);}
+    else if (a === 'retry') { closeModal(); state.phase = 'plan'; state.boarded={};state.exited={};state.lastResult=null;state.carFloor=currentTrip().startFloor||1;renderAll(); }
     else if (a === 'nextTrip') advanceTrip();
     else if (a === 'finish') finishLevel();
     else if (a === 'rerun3') rerunThird();
@@ -942,16 +989,31 @@
   });
 
   /* ---------------- 提示 / 手册 ---------------- */
+  function dispatchHint(t){
+    const route=currentRoute(), valid=E.solveTrip(t,currentLevel().shiftRules).solutions;
+    const active=E.activeFloors(t), prefix=route.filter(f=>active.includes(f));
+    let possible=valid;
+    for(let i=0;i<prefix.length;i++){
+      const rest=possible.filter(r=>r[i]===prefix[i]);
+      if(!rest.length)return `${prefix[i]}F 排得太早了。保留之前的接送站，试着把 ${possible[0][i]}F 调到它前面。`;
+      possible=rest;
+    }
+    if(prefix.length===active.length)return '接送站的先后已经合适。检查是否有多余停靠，再对照最短里程。';
+    const f=possible[0][prefix.length], waiting=t.passengers.filter(p=>p.from===f).map(p=>p.name);
+    return `下一站可以考虑 ${f}F。`+(waiting.length?'在这里接上'+waiting.join('、')+'。':'在这里送走'+t.passengers.find(p=>p.to===f).name+'，腾出空间。')+'经过不算停靠，起点接人也要排站。';
+  }
   function showHint() {
+    if(state.running)return;
     var trip = currentTrip();
     var html = '<h3>调度提示</h3><div class="dialog-sub">第 ' + (state.tripIndex + 1) + ' 趟 · ' + esc(trip.time) + '</div>' +
-      '<div class="hint-card">' + esc(trip.hint) + '</div>' +
-      '<div class="result-note">提示只解释一条最紧的告示，不直接给出顺序。</div>' +
+      '<div class="hint-card">' + esc(dispatchHint(trip)) + '</div>' +
+      '<div class="result-note">提示只看接送站，不保证里程最短。</div>' +
       '<div class="dialog-actions"><button class="btn btn-primary" data-action="hintClose">知道了</button></div>';
     openModal(html);
   }
 
   function showManual() {
+    if(state.running)return;
     var html = '<h3>玩法手册</h3><div class="dialog-sub">电梯不做主 · 楼层调度处内部资料</div>' +
       '<div class="help-block"><h4>你要做的事</h4>' +
       '<p>每一关是一个班次，包含三趟。每趟先读告示，再决定电梯按什么顺序停靠。停靠顺序里可以跳过没人上下的楼层，但每层最多停一次。</p>' +
@@ -967,7 +1029,7 @@
       '<tr><td class="tier-3-cell">乘客便条</td><td>最低。和上面两条冲突时会被作废。</td></tr>' +
       '</table></div>' +
       '<div class="help-block"><h4>操作</h4>' +
-      '<ul><li>点楼层键加入停靠顺序；点顺序块上的 × 移除。</li><li>键盘 1–9 加楼层，Backspace 撤销，Enter 发车。</li>' +
+      '<ul><li>点场景或楼层键排站。点两站交换，× 移除。站点人数是开门接送后的载客数。</li><li>限载按每站接送后的人数判断。直达要求中途不开门。里程从 1F 累加楼层差，通关且里程最短可获奖章，不强制。</li><li>键盘 1–9 加楼层，Backspace 撤销，Enter 发车。</li>' +
       '<li>失败不扣分，顺序保留，改完再发。</li></ul></div>' +
       '<div class="dialog-actions"><button class="btn btn-primary" data-action="close">知道了</button></div>';
     openWide(html);
@@ -984,7 +1046,7 @@
 
   function doReset() {
     try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
-    state.completed = {};
+    state.completed = {}; state.medals={}; state.sessions={};
     state.levelId = null;
     state.tripIndex = 0;
     state.routes = [[], [], []];

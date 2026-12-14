@@ -274,6 +274,12 @@
     c.style.height = size + 'px';
     c.style.imageRendering = 'pixelated';
     drawSprite(c, trait, bodyColor);
+    const face = (SPRITES[trait] || SPRITES.plain).findIndex((row,y)=>y>=5 && row.includes('SSSSS'));
+    if(face>=0){
+      const ctx=c.getContext('2d');
+      ctx.fillStyle='#231d36'; ctx.fillRect(6,face,1,1); ctx.fillRect(9,face,1,1);
+      ctx.fillStyle='#e98974'; ctx.fillRect(5,face+1,1,1); ctx.fillRect(10,face+1,1,1);
+    }
     return c;
   }
 

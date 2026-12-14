@@ -1,6 +1,7 @@
 'use strict';
 const DATA = require('../js/data.js');
 const E = require('../js/engine.js');
+require('../js/layouts');
 const errors = [];
 const stats = [];
 
@@ -25,6 +26,7 @@ DATA.chapters.forEach(ch => ch.levels.forEach(lv => {
       }
     });
     const sol = E.solveTrip(t, shift);
+    if (sol.solutions.length !== t.count || Math.min(...sol.solutions.map(r=>E.distance(t,r))) !== t.par) fail(tag+' 解数或最短里程不符');
     if (!sol.solutions.length) fail(tag + ' 无解');
     else {
       const ev = E.evaluateTrip(t, sol.solutions[0], shift);
